@@ -67,6 +67,12 @@ def main() -> None:
     if gradle_kts.exists():
         text = gradle_kts.read_text(encoding="utf-8")
         text = text.replace("minSdk = flutter.minSdkVersion", "minSdk = 26")
+        if "kotlin {" in text and 'id("org.jetbrains.kotlin.android")' not in text:
+            text = text.replace(
+                'id("com.android.application")',
+                'id("com.android.application")\n    id("org.jetbrains.kotlin.android")',
+                1,
+            )
         gradle_kts.write_text(text, encoding="utf-8")
     elif gradle_groovy.exists():
         text = gradle_groovy.read_text(encoding="utf-8")

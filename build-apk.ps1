@@ -13,6 +13,26 @@ try {
         if ($LASTEXITCODE -ne 0) { throw 'Android platform preparation failed.' }
     }
 
+    # Finalization: ensure generated Kotlin DSL has its plugin when using the legacy Kotlin block.
+    $gradleKtsPath = Join-Path $projectRoot 'android\app\build.gradle.kts'
+    if (Test-Path $gradleKtsPath) {
+        $gradleText = [System.IO.File]::ReadAllText($gradleKtsPath)
+        if (($gradleText -match '(?m)^\s*kotlin\s*\{') -and ($gradleText -notmatch 'id\("org\.jetbrains\.kotlin\.android"\)')) {
+            $gradleText = [regex]::Replace($gradleText, 'id\("com\.android\.application"\)', 'id("com.android.application")' + [Environment]::NewLine + '    id("org.jetbrains.kotlin.android")', 1)
+            [System.IO.File]::WriteAllText($gradleKtsPath, $gradleText, [System.Text.UTF8Encoding]::new($false))
+            Write-Host 'Applied Kotlin Android plugin to generated app Gradle file.' -ForegroundColor Green
+        }
+    }
+    $gradleGroovyPath = Join-Path $projectRoot 'android\app\build.gradle'
+    if (Test-Path $gradleGroovyPath) {
+        $gradleText = [System.IO.File]::ReadAllText($gradleGroovyPath)
+        if (($gradleText -match '(?m)^\s*kotlin\s*\{') -and ($gradleText -notmatch 'org\.jetbrains\.kotlin\.android')) {
+            $marker = "id 'com.android.application'"
+            $gradleText = $gradleText.Replace($marker, $marker + [Environment]::NewLine + "    id 'org.jetbrains.kotlin.android'")
+            [System.IO.File]::WriteAllText($gradleGroovyPath, $gradleText, [System.Text.UTF8Encoding]::new($false))
+            Write-Host 'Applied Kotlin Android plugin to generated app Gradle file.' -ForegroundColor Green
+        }
+    }
     Write-Host 'Checking Flutter and Android toolchain...' -ForegroundColor Cyan
     flutter doctor -v
     if ($LASTEXITCODE -ne 0) { Write-Warning 'flutter doctor reported issues. Continuing to dependency resolution.' }
